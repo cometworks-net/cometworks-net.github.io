@@ -1,0 +1,15 @@
+{
+  "brand": "CometWorks",
+  "url": "https://cometworks-net.github.io",
+  "email": "",
+  "social": {
+    "taptap": { "label": "TapTap", "url": "" },
+    "bilibili": { "label": "哔哩哔哩", "enLabel": "Bilibili", "url": "" },
+    "douyin": { "label": "抖音", "enLabel": "Douyin", "url": "" },
+    "github": { "label": "GitHub", "url": "https://github.com/cometworks-net" }
+  },
+  "legal": {
+    "operator": "",
+    "jurisdiction": ""
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "games": [
+    {
+      "id": "forbidden-mechanics",
+      "slug": "forbidden-mechanics",
+      "order": 1,
+      "featured": true,
+      "accent": "#ff6a2a",
+      "title": { "zh": "禁忌力学", "en": "Forbidden Mechanics" },
+      "latin": "FORBIDDEN MECHANICS",
+      "tagline": {
+        "zh": "在城市屋顶之间，滑出一条不被允许的路线。",
+        "en": "Carve a line the city never meant to allow."
+      },
+      "summary": {
+        "zh": "2D 横版城市屋顶极限滑板闯关游戏。滑行、跳跃、磨行，穿过机关与预警攻击构成的 20 个关卡。",
+        "en": "A 2D side-scrolling rooftop skateboarding game. Ride, jump and grind through 20 levels of traps and telegraphed attacks."
+      },
+      "description": {
+        "zh": [
+          "《禁忌力学》是一款 2D 横版城市屋顶极限滑板闯关游戏。玩家在密集的城市屋顶之间滑行、跳跃与磨行，把分散的地形连成一条不断向前的路线。",
+          "关卡由屋顶、栏杆与机关组合而成。部分攻击带有预警信号，玩家需要在触发前判断落点与时机。游戏共 20 个关卡，每关以三星评价衡量完成度。"
+        ],
+        "en": [
+          "Forbidden Mechanics is a 2D side-scrolling skateboarding game set on city rooftops. You ride, jump and grind across dense rooftop terrain, linking separate structures into one continuous line.",
+          "Levels combine rooftops, rails and mechanisms. Some attacks telegraph before they fire, so landings and timing have to be read in advance. The game has 20 levels, each rated with a three-star system."
+        ]
+      },
+      "genre": {
+        "zh": ["2D 横版", "极限滑板", "关卡闯关"],
+        "en": ["2D Side-scroller", "Skateboarding", "Level-based"]
+      },
+      "platforms": ["PC"],
+      "status": "in-development",
+      "levels": 20,
+      "cover": "assets/games/forbidden-mechanics/cover.svg",
+      "keyArt": "assets/games/forbidden-mechanics/keyart.svg",
+      "coverAlt": {
+        "zh": "《禁忌力学》主视觉：夜色中的城市屋顶与滑板剪影",
+        "en": "Forbidden Mechanics key art: a skateboarder silhouette above city rooftops at night"
+      },
+      "screenshots": [
+        {
+          "src": "assets/games/forbidden-mechanics/shot-01.svg",
+          "placeholder": true,
+          "caption": { "zh": "屋顶滑行段", "en": "Rooftop run" },
+          "alt": { "zh": "关卡示意图：连续屋顶滑行段（占位，非真实截图）", "en": "Level diagram: rooftop run section (placeholder, not a real screenshot)" }
+        },
+        {
+          "src": "assets/games/forbidden-mechanics/shot-02.svg",
+          "placeholder": true,
+          "caption": { "zh": "楼间跳跃", "en": "Gap jump" },
+          "alt": { "zh": "关卡示意图：楼间空隙跳跃（占位，非真实截图）", "en": "Level diagram: gap jump (placeholder, not a real screenshot)" }
+        },
+        {
+          "src": "assets/games/forbidden-mechanics/shot-03.svg",
+          "placeholder": true,
+          "caption": { "zh": "预警机关", "en": "Telegraphed traps" },
+          "alt": { "zh": "关卡示意图：预警机关分布（占位，非真实截图）", "en": "Level diagram: telegraphed trap layout (placeholder, not a real screenshot)" }
+        },
+        {
+          "src": "assets/games/forbidden-mechanics/shot-04.svg",
+          "placeholder": true,
+          "caption": { "zh": "栏杆磨行", "en": "Rail grind" },
+          "alt": { "zh": "关卡示意图：栏杆磨行路线（占位，非真实截图）", "en": "Level diagram: rail grind route (placeholder, not a real screenshot)" }
+        }
+      ],
+      "video": {
+        "provider": "",
+        "url": "",
+        "title": { "zh": "《禁忌力学》宣传视频", "en": "Forbidden Mechanics — Trailer" }
+      },
+      "links": [
+        { "type": "taptap", "label": "TapTap", "url": "" }
+      ],
+      "detail": "games/forbidden-mechanics/",
+      "privacy": "privacy.html#forbidden-mechanics",
+      "gameplay": [
+        {
+          "title": { "zh": "屋顶滑行", "en": "Rooftop riding" },
+          "body": {
+            "zh": "在连续的屋面上保持速度，利用坡度与落差衔接下一段动作。",
+            "en": "Hold speed across connected rooftops, using slopes and drops to set up the next move."
+          }
+        },
+        {
+          "title": { "zh": "跳跃", "en": "Jumping" },
+          "body": {
+            "zh": "跨越楼与楼之间的空隙，控制起跳时机与落点。",
+            "en": "Clear the gaps between buildings by reading take-off timing and landing spots."
+          }
+        },
+        {
+          "title": { "zh": "栏杆磨行", "en": "Rail grinding" },
+          "body": {
+            "zh": "落到栏杆上继续滑行，把两段地形连成一条路线。",
+            "en": "Land on rails and keep moving to link two sections into a single line."
+          }
+        },
+        {
+          "title": { "zh": "机关组合与预警攻击", "en": "Traps and telegraphed attacks" },
+          "body": {
+            "zh": "机关会以组合形式出现，部分攻击带有预警信号，需要在触发前完成规避。",
+            "en": "Mechanisms appear in combination, and some attacks telegraph before firing — read the warning and move first."
+          }
+        }
+      ],
+      "features": [
+        {
+          "title": { "zh": "20 个关卡", "en": "20 levels" },
+          "body": {
+            "zh": "每一关都有独立的地形组合与节奏安排。",
+            "en": "Every level has its own terrain combination and pacing."
+          }
+        },
+        {
+          "title": { "zh": "三星评价", "en": "Three-star rating" },
+          "body": {
+            "zh": "每关以三星评价衡量完成度，而不只是通关与否。",
+            "en": "Each level is scored out of three stars, measuring how well it was cleared — not just whether it was."
+          }
+        },
+        {
+          "title": { "zh": "一条连贯的路线", "en": "One continuous line" },
+          "body": {
+            "zh": "滑行、跳跃与磨行可以衔接成不间断的动作序列。",
+            "en": "Riding, jumping and grinding chain into an unbroken sequence of moves."
+          }
+        }
+      ]
+    }
+  ]
+}
