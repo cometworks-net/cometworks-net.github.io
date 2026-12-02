@@ -1,4 +1,4 @@
-/* CometWorks — app.js
+/* 彗星工坊 Comet Works — app.js
    语言切换、导航、滚动动画、首屏视差、页面过渡、图片预览。 */
 (function () {
   "use strict";
@@ -49,6 +49,7 @@
     opts = opts || {};
     lang = next === "en" ? "en" : "zh";
     root.setAttribute("lang", lang === "en" ? "en" : "zh-CN");
+    body.classList.toggle("is-en", lang === "en");
 
     var nodes = doc.querySelectorAll("[data-i18n]");
     for (var i = 0; i < nodes.length; i++) {

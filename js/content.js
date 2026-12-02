@@ -1,16 +1,10 @@
-/* CometWorks — content.js
-   从 data/*.json 读取作品与日志，渲染到各页面。 */
+/* 彗星工坊 Comet Works — content.js
+   读取 data/*.json 并渲染作品、开发动态与游戏详情。 */
 (function () {
   "use strict";
 
   var doc = document;
-  var state = {
-    site: null,
-    games: [],
-    devlogs: [],
-    error: false,
-    logFilter: "all"
-  };
+  var state = { site: null, games: [], devlogs: [], error: false, filter: "all" };
 
   function lang() {
     return window.Comet ? window.Comet.lang : "zh";
@@ -39,13 +33,6 @@
     });
   }
 
-  function el(tag, cls, text) {
-    var node = doc.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-  }
-
   function esc(str) {
     return String(str === undefined || str === null ? "" : str)
       .replace(/&/g, "&amp;")
@@ -54,23 +41,28 @@
       .replace(/"/g, "&quot;");
   }
 
-  function pick(obj, key) {
+  function pick(obj) {
     if (!obj) return "";
     if (typeof obj === "string") return obj;
     return obj[lang()] || obj.zh || "";
   }
 
-  function fmtDate(iso) {
-    if (!iso) return "";
-    var parts = String(iso).slice(0, 10).split("-");
-    if (parts.length !== 3) return iso;
-    return parts[0] + "." + parts[1] + "." + parts[2];
+  function list(obj) {
+    if (!obj) return [];
+    if (Array.isArray(obj)) return obj;
+    return obj[lang()] || obj.zh || [];
   }
 
   function statusText(status) {
     var key = "status." + status;
     var value = t(key);
     return value === key ? status : value;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    var p = String(iso).slice(0, 10).split("-");
+    return p.length === 3 ? p[0] + "." + p[1] + "." + p[2] : iso;
   }
 
   function findGame(id) {
@@ -80,259 +72,206 @@
     return null;
   }
 
-  function sortedGames() {
+  function gamesSorted() {
     return state.games.slice().sort(function (a, b) {
       return (a.order || 0) - (b.order || 0);
     });
   }
 
-  function sortedLogs() {
+  function logsSorted() {
     return state.devlogs.slice().sort(function (a, b) {
       return String(b.date).localeCompare(String(a.date));
     });
   }
 
-  function arrowSVG() {
-    return '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 11 11 3M4.6 3H11v6.4"/></svg>';
+  function externalLink(url, label, cls) {
+    return '<a class="' + cls + '" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' +
+      esc(label) + '<svg class="btn__arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 11 11 3M4.6 3H11v6.4"/></svg></a>';
   }
 
-  /* ------------------------------------------------------------- error UI */
+  function taptapGame(game) {
+    var links = game.links || [];
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].type === "taptap" && links[i].url) return links[i].url;
+    }
+    return "";
+  }
+
+  function taptapStudio() {
+    var social = (state.site && state.site.social) || {};
+    return (social.taptap && social.taptap.url) || "";
+  }
+
   function renderError(container) {
     if (!container) return;
     container.innerHTML =
-      '<div class="empty"><span class="empty__mark">!</span><div>' +
-      "<p class=\"empty__title\">" + esc(t("common.error")) + "</p>" +
-      '<p class="empty__note">' + esc(t("common.errorHint")) + "</p>" +
-      "</div></div>";
+      '<div class="quiet-state"><p class="quiet-state__title">内容载入失败</p>' +
+      '<p class="quiet-state__note">请通过本地服务器或线上地址访问本页。</p></div>';
   }
 
-  /* ------------------------------------------------------------------ hero */
-  function renderHero() {
-    var mount = doc.querySelector("[data-hero]");
-    if (!mount) return;
-
-    var featured = null;
-    sortedGames().forEach(function (g) {
-      if (!featured && g.featured) featured = g;
+  /* ------------------------------------------------------------- featured */
+  function featuredGame() {
+    var games = gamesSorted();
+    var found = null;
+    games.forEach(function (g) {
+      if (!found && g.featured) found = g;
     });
-    if (!featured) featured = sortedGames()[0];
-    if (!featured) return;
-
-    var media = doc.querySelector("[data-hero-media]");
-    var art = doc.querySelector("[data-hero-art]");
-    if (media && art) {
-      art.src = asset(featured.keyArt);
-      art.alt = pick(featured.coverAlt);
-      if (featured.accent) doc.documentElement.style.setProperty("--accent", featured.accent);
-    }
-
-    var genres = (featured.genre && featured.genre[lang()]) || (featured.genre && featured.genre.zh) || [];
-    var meta = [
-      { label: t("home.hero.genre"), value: genres.join(" / ") },
-      { label: t("home.hero.platform"), value: (featured.platforms || []).join(" / ") },
-      { label: t("home.hero.status"), value: statusText(featured.status) }
-    ];
-
-    var html = "";
-    html += '<p class="hero__eyebrow mono">01 — ' + esc(t("home.hero.eyebrow")) + "</p>";
-    html += '<h1 class="hero__title" id="hero-title">' + esc(pick(featured.title)) + "</h1>";
-    html += '<p class="hero__latin">' + esc(featured.latin || "") + "</p>";
-    html += '<p class="hero__tagline">' + esc(pick(featured.tagline)) + "</p>";
-    html += '<dl class="hero__meta">';
-    meta.forEach(function (item) {
-      html += "<div class=\"hero__meta-item\"><dt>" + esc(item.label) + "</dt><dd>" + esc(item.value) + "</dd></div>";
-    });
-    html += "</dl>";
-    html += '<div class="hero__actions">';
-    html += '<a class="btn" href="' + esc(asset(featured.detail)) + '">' + esc(t("home.hero.cta")) +
-      '<svg class="btn__arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg></a>';
-    html += '<a class="btn btn--ghost" href="' + esc(base() + "games.html") + '">' + esc(t("home.hero.cta2")) + "</a>";
-    html += "</div>";
-
-    mount.innerHTML = html;
-    var hero = mount.closest(".hero");
-    if (hero) hero.classList.add("is-settled");
+    return found || games[0] || null;
   }
 
-  /* ----------------------------------------------------------------- works */
-  function workCard(game, wide) {
-    var title = pick(game.title);
-    var genres = (game.genre && game.genre[lang()]) || (game.genre && game.genre.zh) || [];
+  function featureHTML(game) {
     var href = asset(game.detail);
-    var media =
-      '<a class="work__media" href="' + esc(href) + '" aria-label="' + esc(t("home.works.open") || title) + '">' +
-      '<img src="' + esc(asset(game.keyArt || game.cover)) + '" alt="' + esc(pick(game.coverAlt)) + '" loading="lazy" decoding="async" width="1200" height="750">' +
-      '<span class="work__tag">' + esc(statusText(game.status)) + "</span>" +
-      '<span class="work__arrow">' + arrowSVG() + "</span>" +
-      "</a>";
+    var genres = list(game.genre).join(" · ");
+    var platforms = list(game.platforms).join(" / ");
+    var tt = taptapGame(game);
+    var alt = pick(game.imageAlt);
 
-    var article = el("article", "work" + (wide ? " work--wide" : ""));
-    article.innerHTML =
-      media +
-      '<div class="work__body"><div>' +
-      '<h3 class="work__name"><a href="' + esc(href) + '">' + esc(title) + "</a></h3>" +
-      '<p class="work__sub">' + esc(genres.join(" · ")) + "</p>" +
-      "</div>" +
-      '<span class="work__status"><i></i>' + esc(statusText(game.status)) + "</span>" +
-      "</div>";
-    return article;
+    var h = '<article class="game-feature">';
+    h += '<a class="game-feature__media" href="' + esc(href) + '" aria-label="' +
+      esc(t("home.games.detail") + "：" + pick(game.title)) + '">';
+    h += '<img src="' + esc(asset(game.keyart)) + '" alt="' + esc(alt) +
+      '" width="1280" height="720" loading="lazy" decoding="async">';
+    h += "</a>";
+    h += '<p class="game-feature__caption"><span>' + esc(t("home.games.shot")) + "</span><span>" +
+      esc(platforms) + "</span></p>";
+    h += '<div class="game-feature__body">';
+    h += "<div>";
+    h += '<p class="game-feature__kicker">' + esc(genres) +
+      '<span class="dot" aria-hidden="true"></span>' + esc(statusText(game.status)) + "</p>";
+    h += '<h3 class="game-feature__title"><a href="' + esc(href) + '">' + esc(pick(game.title)) + "</a></h3>";
+    h += '<p class="game-feature__latin">' + esc(game.latin || "") + "</p>";
+    h += "</div>";
+    h += "<div>";
+    h += '<p class="game-feature__desc">' + esc(pick(game.summary)) + "</p>";
+    h += '<div class="game-feature__actions">';
+    h += '<a class="btn" href="' + esc(href) + '">' + esc(t("home.games.detail")) +
+      '<svg class="btn__arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg></a>';
+    if (tt) h += externalLink(tt, t("home.games.taptap"), "btn btn--ghost");
+    h += "</div></div></div></article>";
+    return h;
   }
 
-  function moreBar() {
-    var div = el("div", "works__more");
-    div.innerHTML =
-      '<span class="works__more-mark">+</span>' +
-      '<span class="works__more-label">' + esc(t("home.works.moreTitle")) + "</span>" +
-      '<span class="works__more-note">' + esc(t("home.works.moreNote")) + "</span>" +
-      '<span class="works__more-rule" aria-hidden="true"></span>' +
-      '<span class="works__more-hint">' + esc(t("home.works.moreHint")) + "</span>";
-    return div;
-  }
-
-  function renderHomeWorks() {
-    var mount = doc.querySelector("[data-works]");
+  function renderFeatured() {
+    var mount = doc.querySelector("[data-featured-game]");
     if (!mount) return;
     if (state.error) return renderError(mount);
-
-    mount.innerHTML = "";
-    var games = sortedGames();
-    mount.classList.toggle("works--single", games.length === 1);
-    games.forEach(function (game) {
-      mount.appendChild(workCard(game, false));
-    });
-    mount.appendChild(moreBar());
+    var game = featuredGame();
+    if (!game) {
+      mount.innerHTML = '<p class="quiet-state__note">' + esc(t("games.empty")) + "</p>";
+      return;
+    }
+    mount.innerHTML = featureHTML(game);
   }
 
+  /* ---------------------------------------------------------------- games */
   function renderGamesPage() {
     var mount = doc.querySelector("[data-game-rows]");
     if (!mount) return;
     if (state.error) return renderError(mount);
 
-    var games = sortedGames();
+    var games = gamesSorted();
     if (!games.length) {
-      mount.innerHTML = '<div class="empty"><span class="empty__mark">00</span><div><p class="empty__title">' +
-        esc(t("games.empty")) + "</p></div></div>";
+      mount.innerHTML = '<div class="quiet-state"><p class="quiet-state__title">' + esc(t("games.empty")) + "</p></div>";
       return;
     }
 
-    var html = "";
-    games.forEach(function (game, i) {
-      var genres = (game.genre && game.genre[lang()]) || [];
+    mount.innerHTML = games.map(function (game) {
       var href = asset(game.detail);
-      html += '<article class="game-row">';
-      html += '<span class="game-row__idx">' + String(i + 1).padStart(2, "0") + "</span>";
-      html += '<a class="game-row__media" href="' + esc(href) + '" tabindex="-1" aria-hidden="true">' +
-        '<img src="' + esc(asset(game.keyArt || game.cover)) + '" alt="" loading="lazy" decoding="async" width="1200" height="750"></a>';
-      html += '<div class="game-row__body">';
-      html += '<h2 class="game-row__title"><a href="' + esc(href) + '">' + esc(pick(game.title)) + "</a></h2>";
-      html += '<p class="game-row__latin">' + esc(game.latin || "") + "</p>";
-      html += '<p class="game-row__desc">' + esc(pick(game.summary)) + "</p>";
-      html += '<div class="game-row__meta">';
-      html += "<span>" + esc(genres.join(" · ")) + "</span>";
-      html += "<span>" + esc((game.platforms || []).join(" / ")) + "</span>";
-      html += "<span>" + esc(statusText(game.status)) + "</span>";
-      html += "</div></div></article>";
-    });
-    mount.innerHTML = html;
+      var genres = list(game.genre).join(" · ");
+      var platforms = list(game.platforms).join(" / ");
+      var tt = taptapGame(game);
+      var h = '<article class="game-row">';
+      h += '<a class="game-row__media" href="' + esc(href) + '" tabindex="-1" aria-hidden="true">' +
+        '<img src="' + esc(asset(game.keyart)) + '" alt="" width="1280" height="720" loading="lazy" decoding="async"></a>';
+      h += '<div class="game-row__body">';
+      h += '<h2><a href="' + esc(href) + '">' + esc(pick(game.title)) + "</a></h2>";
+      h += '<p class="game-row__latin">' + esc(game.latin || "") + "</p>";
+      h += '<p class="game-row__desc">' + esc(pick(game.summary)) + "</p>";
+      h += '<div class="game-row__meta"><span>' + esc(genres) + "</span><span>" +
+        esc(platforms) + "</span><span>" + esc(statusText(game.status)) + "</span></div>";
+      h += '<div class="game-row__actions">';
+      h += '<a class="btn" href="' + esc(href) + '">' + esc(t("home.games.detail")) + "</a>";
+      if (tt) h += externalLink(tt, t("home.games.taptap"), "btn btn--ghost");
+      h += "</div></article>";
+      return h;
+    }).join("");
   }
 
-  /* ---------------------------------------------------------------- devlog */
+  /* --------------------------------------------------------------- devlog */
   function logRow(log) {
     var game = findGame(log.gameId);
-    var title = pick(log.title);
-    var catKey = "devlog.cat." + (log.category || "update");
+    var catKey = "devlog.category." + (log.category || "update");
     var cat = t(catKey);
     if (cat === catKey) cat = log.category || "";
 
     var row = doc.createElement(log.url ? "a" : "div");
     row.className = "log-item";
     if (log.url) row.href = log.url;
-
     row.innerHTML =
       '<span class="log-item__date">' + esc(fmtDate(log.date)) + "</span>" +
-      "<div><p class=\"log-item__title\">" + esc(title) + "</p>" +
-      (game ? '<p class="log-item__game">' + esc(pick(game.title)) + "</p>" : "") +
-      "</div>" +
+      '<div><p class="log-item__title">' + esc(pick(log.title)) + "</p>" +
+      (game ? '<p class="log-item__game">' + esc(pick(game.title)) + "</p>" : "") + "</div>" +
       '<span class="log-item__cat">' + esc(cat) + "</span>" +
-      '<span class="log-item__arrow">' + arrowSVG() + "</span>";
+      '<span class="log-item__arrow" aria-hidden="true">↗</span>';
     return row;
   }
 
-  function emptyLog(container) {
-    container.innerHTML =
-      '<div class="empty"><span class="empty__mark">00</span><div>' +
-      '<p class="empty__title">' + esc(t("home.devlog.emptyTitle")) + "</p>" +
-      '<p class="empty__note">' + esc(t("home.devlog.emptyNote")) + "</p>" +
-      "</div></div>";
-  }
-
   function renderHomeDevlog() {
-    var mount = doc.querySelector("[data-devlog]");
-    if (!mount) return;
-    if (state.error) return renderError(mount);
-
-    var logs = sortedLogs().slice(0, 3);
-    if (!logs.length) return emptyLog(mount);
-
+    var section = doc.querySelector("[data-home-devlog]");
+    if (!section) return;
+    var logs = logsSorted().slice(0, 3);
+    if (!logs.length) {
+      section.remove();
+      return;
+    }
+    var mount = doc.querySelector("[data-home-devlog-list]");
+    section.hidden = false;
     mount.innerHTML = "";
-    logs.forEach(function (log) {
-      mount.appendChild(logRow(log));
-    });
+    logs.forEach(function (log) { mount.appendChild(logRow(log)); });
   }
 
   function renderDevlogPage() {
-    var mount = doc.querySelector("[data-devlog-list]");
+    var mount = doc.querySelector("[data-log-list]");
     if (!mount) return;
     if (state.error) return renderError(mount);
 
-    var all = sortedLogs();
-    var filtered = state.logFilter === "all"
-      ? all
-      : all.filter(function (l) { return l.gameId === state.logFilter; });
+    var all = logsSorted();
+    var items = state.filter === "all" ? all : all.filter(function (l) { return l.gameId === state.filter; });
 
-    if (!filtered.length) {
+    if (!items.length) {
       mount.innerHTML =
-        '<div class="empty"><span class="empty__mark">00</span><div>' +
-        '<p class="empty__title">' + esc(t("devlog.emptyTitle")) + "</p>" +
-        '<p class="empty__note">' + esc(t("devlog.emptyNote")) + "</p>" +
-        "</div></div>";
+        '<div class="quiet-state"><p class="quiet-state__title">' + esc(t("devlog.emptyTitle")) +
+        '</p><p class="quiet-state__note">' + esc(t("devlog.emptyNote")) + "</p></div>";
       return;
     }
-
     mount.innerHTML = "";
-    filtered.forEach(function (log) {
-      mount.appendChild(logRow(log));
-    });
+    items.forEach(function (log) { mount.appendChild(logRow(log)); });
   }
 
-  function renderFilters() {
-    var mount = doc.querySelector("[data-log-filters]");
-    if (!mount) return;
-
-    var all = sortedLogs();
-    var gameIds = [];
-    all.forEach(function (log) {
-      if (log.gameId && gameIds.indexOf(log.gameId) === -1) gameIds.push(log.gameId);
+  /* ---------------------------------------------------------------- social */
+  function socialEntries() {
+    var social = (state.site && state.site.social) || {};
+    var order = ["taptap", "github", "bilibili", "douyin"];
+    var out = [];
+    order.forEach(function (key) {
+      var item = social[key];
+      if (!item || !item.url) return;
+      var label = lang() === "en" && item.enLabel ? item.enLabel : item.label;
+      out.push({ label: label || key, url: item.url });
     });
+    return out;
+  }
 
-    if (!gameIds.length) {
-      mount.innerHTML = "";
-      mount.hidden = true;
-      return;
+  function renderSocial() {
+    var lists = doc.querySelectorAll("[data-social-links]");
+    if (!lists.length) return;
+    var entries = socialEntries();
+    for (var i = 0; i < lists.length; i++) {
+      lists[i].innerHTML = entries.map(function (item) {
+        return '<li><a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' +
+          esc(item.label) + ' <span aria-hidden="true">↗</span></a></li>';
+      }).join("");
     }
-    mount.hidden = false;
-
-    var html = '<button type="button" class="filter-chip' +
-      (state.logFilter === "all" ? " is-active" : "") + '" data-filter="all">' +
-      esc(t("devlog.filterAll")) + "</button>";
-    gameIds.forEach(function (id) {
-      var game = findGame(id);
-      if (!game) return;
-      html += '<button type="button" class="filter-chip' +
-        (state.logFilter === id ? " is-active" : "") + '" data-filter="' + esc(id) + '">' +
-        esc(pick(game.title)) + "</button>";
-    });
-    mount.innerHTML = html;
   }
 
   /* ----------------------------------------------------------- game detail */
@@ -347,102 +286,104 @@
       return;
     }
 
-    var L = lang();
-    doc.querySelectorAll("[data-game-title]").forEach(function (node) {
-      node.textContent = pick(game.title);
-    });
+    var title = pick(game.title);
 
-    var title = pick(game.title) + " — CometWorks";
-    doc.title = title;
-    var og = doc.querySelector('meta[property="og:title"]');
-    if (og) og.setAttribute("content", title);
-    var tw = doc.querySelector('meta[name="twitter:title"]');
-    if (tw) tw.setAttribute("content", title);
-    var desc = pick(game.summary);
-    ["description"].forEach(function (name) {
-      var m = doc.querySelector('meta[name="' + name + '"]');
-      if (m) m.setAttribute("content", desc);
-      var p = doc.querySelector('meta[property="og:' + name + '"]');
-      if (p) p.setAttribute("content", desc);
-    });
-    var ogImg = doc.querySelector('meta[property="og:image"]');
-    if (ogImg) ogImg.setAttribute("content", "https://cometworks-net.github.io/" + (game.keyArt || game.cover));
-
-    if (game.accent) doc.documentElement.style.setProperty("--accent", game.accent);
+    doc.querySelectorAll("[data-game-title]").forEach(function (n) { n.textContent = title; });
+    var latin = doc.querySelector("[data-detail-latin]");
+    if (latin) latin.textContent = game.latin || "";
+    var tagline = doc.querySelector("[data-detail-tagline]");
+    if (tagline) tagline.textContent = pick(game.tagline);
 
     var art = doc.querySelector("[data-detail-art]");
     if (art) {
-      art.src = asset(game.keyArt || game.cover);
-      art.alt = pick(game.coverAlt);
+      art.src = asset(game.hero || game.keyart);
+      art.alt = pick(game.imageAlt);
     }
 
-    var tagline = doc.querySelector("[data-detail-tagline]");
-    if (tagline) tagline.textContent = pick(game.tagline);
-    var latin = doc.querySelector("[data-detail-latin]");
-    if (latin) latin.textContent = game.latin || "";
+    var pageTitle = title + " — " + (lang() === "en" ? "Comet Works" : "彗星工坊 Comet Works");
+    doc.title = pageTitle;
+    var desc = pick(game.summary);
+    var md = doc.querySelector('meta[name="description"]');
+    if (md) md.setAttribute("content", desc);
+    ["og:title", "twitter:title"].forEach(function (k) {
+      var m = doc.querySelector('meta[property="' + k + '"], meta[name="' + k + '"]');
+      if (m) m.setAttribute("content", pageTitle);
+    });
+    ["og:description", "twitter:description"].forEach(function (k) {
+      var m = doc.querySelector('meta[property="' + k + '"], meta[name="' + k + '"]');
+      if (m) m.setAttribute("content", desc);
+    });
 
-    /* stats */
-    var stats = doc.querySelector("[data-detail-stats]");
-    if (stats) {
-      var genres = (game.genre && game.genre[L]) || [];
-      stats.innerHTML =
-        '<div class="stat"><p class="stat__label">' + esc(t("game.statGenre")) + "</p><p class=\"stat__value\">" + esc(genres.join(" / ")) + "</p></div>" +
-        '<div class="stat"><p class="stat__label">' + esc(t("game.statPlatform")) + "</p><p class=\"stat__value\">" + esc((game.platforms || []).join(" / ")) + "</p></div>" +
-        '<div class="stat"><p class="stat__label">' + esc(t("game.statStatus")) + "</p><p class=\"stat__value\">" + esc(statusText(game.status)) + "</p></div>" +
-        '<div class="stat"><p class="stat__label">' + esc(t("game.statLevels")) + "</p><p class=\"stat__value\">" + esc(t("game.levelsValue", { n: game.levels || 0 })) + "</p></div>";
+    /* hero actions */
+    var actions = doc.querySelector("[data-detail-actions]");
+    if (actions) {
+      var html = "";
+      var tt = taptapGame(game);
+      var dev = taptapStudio();
+      if (tt) html += externalLink(tt, t("game.taptap"), "btn");
+      if (dev) html += externalLink(dev, t("game.developer"), "btn btn--outline-light");
+      actions.innerHTML = html;
     }
 
-    /* overview */
-    var overview = doc.querySelector("[data-detail-overview]");
-    if (overview) {
-      var paragraphs = (game.description && game.description[L]) || [];
-      overview.innerHTML = paragraphs.map(function (p) {
-        return "<p>" + esc(p) + "</p>";
+    /* specs */
+    var specs = doc.querySelector("[data-detail-specs]");
+    if (specs) {
+      var rows = [
+        [t("game.genre"), list(game.genre).join(" / ")],
+        [t("game.platform"), list(game.platforms).join(" / ")],
+        [t("game.status"), statusText(game.status)],
+        [t("game.levels"), t("game.levelsValue", { n: game.levels || 0 })]
+      ];
+      specs.innerHTML = rows.map(function (r) {
+        return '<div class="spec"><p class="spec__label">' + esc(r[0]) +
+          '</p><p class="spec__value">' + esc(r[1]) + "</p></div>";
       }).join("");
     }
 
-    /* trailer */
-    var video = doc.querySelector("[data-detail-video]");
-    if (video) {
+    /* overview */
+    var ov = doc.querySelector("[data-detail-overview]");
+    if (ov) {
+      ov.innerHTML = list(game.description).map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    }
+
+    /* video（仅在配置了地址时出现） */
+    var slot = doc.querySelector("[data-detail-video-slot]");
+    if (slot) {
       var v = game.video || {};
       if (v.url) {
         var isFile = /\.(mp4|webm)$/i.test(v.url);
-        video.innerHTML = isFile
-          ? '<video class="video__embed" controls preload="metadata" playsinline poster="' + esc(asset(v.poster || game.keyArt)) + '"><source src="' + esc(v.url) + '"></video>'
-          : '<iframe class="video__embed" src="' + esc(v.url) + '" title="' + esc(pick(v.title) || pick(game.title)) + '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-      } else {
-        video.innerHTML =
-          '<span class="video__corner">TRAILER / 00</span>' +
-          '<span class="video__word" aria-hidden="true">TRAILER</span>' +
-          '<div class="video__play"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M4 2.5 15 9 4 15.5Z"/></svg></div>' +
-          '<div><p class="video__label">' + esc(t("game.videoPending")) + "</p>" +
-          '<p class="video__note">' + esc(t("game.videoNote")) + "</p></div>";
+        slot.hidden = false;
+        slot.className = "block";
+        slot.innerHTML =
+          '<div class="block__head"><h2 class="block__title">' + esc(pick(v.title) || title) + "</h2></div>" +
+          '<div class="video" style="position:relative;aspect-ratio:16/9;background:#1a1512;border:1px solid var(--line)">' +
+          (isFile
+            ? '<video style="position:absolute;inset:0;width:100%;height:100%" controls preload="metadata" playsinline><source src="' + esc(v.url) + '"></video>'
+            : '<iframe style="position:absolute;inset:0;width:100%;height:100%;border:0" src="' + esc(v.url) +
+              '" title="' + esc(title) + '" loading="lazy" allowfullscreen></iframe>') +
+          "</div>";
       }
     }
 
     /* gallery */
+    var gBlock = doc.querySelector("[data-detail-gallery-block]");
     var gallery = doc.querySelector("[data-detail-gallery]");
     var shots = game.screenshots || [];
-    if (gallery) {
-      if (!shots.length) {
-        gallery.innerHTML = '<div class="empty"><span class="empty__mark">00</span><div><p class="empty__title">' +
-          esc(t("game.gallery")) + "</p></div></div>";
-      } else {
-        gallery.innerHTML = shots.map(function (s, i) {
-          return '<button class="shot" type="button" data-shot="' + i + '" aria-label="' + esc(t("game.viewLarge") + ": " + pick(s.caption)) + '">' +
-            '<img src="' + esc(asset(s.src)) + '" alt="' + esc(pick(s.alt)) + '" loading="lazy" decoding="async" width="1600" height="900">' +
-            (s.placeholder ? '<span class="shot__tag">' + esc(t("game.placeholderTag")) + "</span>" : "") +
-            (s.caption ? '<span class="shot__caption">' + String(i + 1).padStart(2, "0") + " · " + esc(pick(s.caption)) + "</span>" : "") +
-            '<span class="shot__zoom"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14M6.8 4.6v4.4M4.6 6.8h4.4"/></svg></span>' +
-            "</button>";
-        }).join("");
-      }
+    if (gBlock && !shots.length) gBlock.hidden = true;
+    if (gallery && shots.length) {
+      gallery.innerHTML = shots.map(function (s, i) {
+        return '<button class="shot" type="button" data-shot="' + i + '" aria-label="' +
+          esc(t("game.viewLarge") + "：" + pick(s.caption)) + '">' +
+          '<img src="' + esc(asset(s.src)) + '" alt="' + esc(pick(s.alt)) +
+          '" loading="lazy" decoding="async" width="1280" height="720">' +
+          '<span class="shot__caption">' + esc(pick(s.caption)) + "</span></button>";
+      }).join("");
     }
 
     /* gameplay */
-    var gameplay = doc.querySelector("[data-detail-gameplay]");
-    if (gameplay) {
-      gameplay.innerHTML = (game.gameplay || []).map(function (item, i) {
+    var gp = doc.querySelector("[data-detail-gameplay]");
+    if (gp) {
+      gp.innerHTML = (game.gameplay || []).map(function (item, i) {
         return '<div class="step"><p class="step__idx">' + String(i + 1).padStart(2, "0") + "</p>" +
           '<h3 class="step__title">' + esc(pick(item.title)) + "</h3>" +
           '<p class="step__body">' + esc(pick(item.body)) + "</p></div>";
@@ -450,106 +391,43 @@
     }
 
     /* features */
-    var features = doc.querySelector("[data-detail-features]");
-    if (features) {
-      features.innerHTML = (game.features || []).map(function (item) {
+    var ft = doc.querySelector("[data-detail-features]");
+    if (ft) {
+      ft.innerHTML = (game.features || []).map(function (item) {
         return '<div class="feature"><h3 class="feature__title">' + esc(pick(item.title)) + "</h3>" +
           '<p class="feature__body">' + esc(pick(item.body)) + "</p></div>";
       }).join("");
     }
 
-    /* links */
-    var links = doc.querySelector("[data-detail-links]");
-    if (links) {
-      links.innerHTML = (game.links || []).map(function (link) {
-        if (link.url) {
-          return '<a class="link-chip" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer">' +
-            esc(link.label) + '<span class="link-chip__state">↗</span></a>';
-        }
-        return '<span class="link-chip link-chip--off">' + esc(link.label) +
-          '<span class="link-chip__state">' + esc(t("common.pending")) + "</span></span>";
-      }).join("");
+    /* platforms */
+    var pf = doc.querySelector("[data-detail-platforms]");
+    if (pf) {
+      var ph = "";
+      var gameUrl = taptapGame(game);
+      var studioUrl = taptapStudio();
+      if (gameUrl) ph += externalLink(gameUrl, t("game.taptap"), "btn");
+      if (studioUrl) ph += externalLink(studioUrl, t("game.developer"), "btn btn--ghost");
+      pf.innerHTML = ph;
     }
 
-    var privacy = doc.querySelector("[data-detail-privacy]");
-    if (privacy) {
-      privacy.href = asset(game.privacy || "privacy.html");
-      privacy.innerHTML = esc(t("game.privacyEntry")) + '<span aria-hidden="true">→</span>';
-    }
-
-    /* per-game devlog */
-    var logsMount = doc.querySelector("[data-detail-devlog]");
-    if (logsMount) {
-      var mine = sortedLogs().filter(function (l) { return l.gameId === game.id; });
+    /* devlog（无内容时整块隐藏） */
+    var dv = doc.querySelector("[data-detail-devlog-block]");
+    var dvList = doc.querySelector("[data-detail-devlog]");
+    if (dv) {
+      var mine = logsSorted().filter(function (l) { return l.gameId === game.id; });
       if (!mine.length) {
-        logsMount.innerHTML = '<div class="empty"><span class="empty__mark">00</span><div>' +
-          '<p class="empty__title">' + esc(t("game.devlogEmpty")) + "</p></div></div>";
-      } else {
-        logsMount.innerHTML = "";
-        mine.forEach(function (log) { logsMount.appendChild(logRow(log)); });
+        dv.hidden = true;
+      } else if (dvList) {
+        dv.hidden = false;
+        dvList.innerHTML = "";
+        mine.forEach(function (log) { dvList.appendChild(logRow(log)); });
       }
     }
 
-    if (window.Comet && window.Comet.initGallery) {
+    if (window.Comet && window.Comet.initGallery && shots.length) {
       window.Comet.initGallery(shots.map(function (s) {
         return { src: asset(s.src), alt: pick(s.alt), caption: pick(s.caption) };
       }));
-    }
-  }
-
-  /* ---------------------------------------------------------------- social */
-  function socialEntries() {
-    var site = state.site || {};
-    var social = site.social || {};
-    var order = ["taptap", "bilibili", "douyin", "github"];
-    var out = [];
-    order.forEach(function (key) {
-      var item = social[key];
-      if (!item) return;
-      var label = lang() === "en" && item.enLabel ? item.enLabel : item.label;
-      out.push({ key: key, label: label || key, url: item.url || "" });
-    });
-    return out;
-  }
-
-  function renderSocial() {
-    var follow = doc.querySelectorAll("[data-social-list]");
-    var entries = socialEntries();
-
-    for (var i = 0; i < follow.length; i++) {
-      follow[i].innerHTML = entries.map(function (item) {
-        var name = esc(item.label);
-        if (item.url) {
-          return '<a class="follow__item" href="' + esc(item.url) +
-            '" target="_blank" rel="noopener noreferrer"><span class="follow__name">' + name +
-            '</span><span class="follow__state">↗</span></a>';
-        }
-        return '<div class="follow__item"><span class="follow__name">' + name +
-          '</span><span class="follow__state is-pending">' + esc(t("common.pending")) + "</span></div>";
-      }).join("");
-    }
-
-    var lists = doc.querySelectorAll("[data-social-links]");
-    for (var j = 0; j < lists.length; j++) {
-      lists[j].innerHTML = entries.map(function (item) {
-        if (item.url) {
-          return '<li><a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' +
-            esc(item.label) + " ↗</a></li>";
-        }
-        return '<li><span class="is-pending">' + esc(item.label) + " · " + esc(t("common.pending")) + "</span></li>";
-      }).join("");
-    }
-
-    var emails = doc.querySelectorAll("[data-email]");
-    var email = (state.site && state.site.email) || "";
-    for (var k = 0; k < emails.length; k++) {
-      if (email) {
-        emails[k].innerHTML = '<a href="mailto:' + esc(email) + '">' + esc(email) + "</a>";
-        emails[k].classList.remove("is-pending");
-      } else {
-        emails[k].textContent = t("footer.contactPending");
-        emails[k].classList.add("is-pending");
-      }
     }
   }
 
@@ -558,13 +436,11 @@
     renderSocial();
     var p = page();
     if (p === "home") {
-      renderHero();
-      renderHomeWorks();
+      renderFeatured();
       renderHomeDevlog();
     } else if (p === "games") {
       renderGamesPage();
     } else if (p === "devlog") {
-      renderFilters();
       renderDevlogPage();
     } else if (p === "game") {
       renderDetail();
@@ -573,44 +449,33 @@
 
   function init() {
     var want = ["data/site.json"];
-    if (doc.querySelector("[data-works], [data-game-rows], [data-detail], [data-devlog], [data-devlog-list], [data-detail-devlog]")) want.push("data/games.json");
-    if (doc.querySelector("[data-devlog], [data-devlog-list], [data-detail-devlog]")) want.push("data/devlogs.json");
+    if (doc.querySelector("[data-featured-game], [data-game-rows], [data-detail]")) {
+      want.push("data/games.json");
+    }
+    if (doc.querySelector("[data-home-devlog], [data-log-list], [data-detail-devlog-block]")) {
+      want.push("data/devlogs.json");
+    }
 
     Promise.all(want.map(loadJSON))
-      .then(function (results) {
-        state.site = results[0] || null;
-        var gamesIndex = want.indexOf("data/games.json");
-        var logsIndex = want.indexOf("data/devlogs.json");
-        if (gamesIndex > -1) state.games = (results[gamesIndex] && results[gamesIndex].games) || [];
-        if (logsIndex > -1) state.devlogs = (results[logsIndex] && results[logsIndex].devlogs) || [];
+      .then(function (res) {
+        state.site = res[0] || null;
+        var gi = want.indexOf("data/games.json");
+        var di = want.indexOf("data/devlogs.json");
+        if (gi > -1) state.games = (res[gi] && res[gi].games) || [];
+        if (di > -1) state.devlogs = (res[di] && res[di].devlogs) || [];
         render();
         doc.dispatchEvent(new CustomEvent("contentready"));
       })
       .catch(function (err) {
         state.error = true;
         if (window.console && console.warn) console.warn("[CometWorks] content:", err.message);
-        var p = page();
-        if (p === "home") { renderHomeWorks(); renderHomeDevlog(); }
-        if (p === "games") renderGamesPage();
-        if (p === "devlog") renderDevlogPage();
-        if (p === "game") renderError(doc.querySelector("[data-detail]"));
+        renderSocial();
+        renderFeatured();
+        renderGamesPage();
+        renderDevlogPage();
+        renderError(doc.querySelector("[data-detail]"));
       });
-
-    /* 日志筛选 */
-    doc.addEventListener("click", function (ev) {
-      var chip = ev.target.closest("[data-filter]");
-      if (!chip) return;
-      state.logFilter = chip.getAttribute("data-filter");
-      renderFilters();
-      renderDevlogPage();
-    });
   }
 
-  window.CometContent = {
-    init: init,
-    rerender: function () {
-      if (!state.site && !state.games.length && !state.devlogs.length) return;
-      render();
-    }
-  };
+  window.CometContent = { init: init, rerender: render };
 })();

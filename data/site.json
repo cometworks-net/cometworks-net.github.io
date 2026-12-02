@@ -1,12 +1,16 @@
 {
-  "brand": "CometWorks",
+  "brand": {
+    "zh": "彗星工坊",
+    "en": "Comet Works",
+    "latin": "COMET WORKS"
+  },
   "url": "https://cometworks-net.github.io",
   "email": "",
   "social": {
-    "taptap": { "label": "TapTap", "url": "" },
+    "taptap": { "label": "TapTap", "url": "https://www.taptap.cn/developer/482360" },
+    "github": { "label": "GitHub", "url": "https://github.com/cometworks-net" },
     "bilibili": { "label": "哔哩哔哩", "enLabel": "Bilibili", "url": "" },
-    "douyin": { "label": "抖音", "enLabel": "Douyin", "url": "" },
-    "github": { "label": "GitHub", "url": "https://github.com/cometworks-net" }
+    "douyin": { "label": "抖音", "enLabel": "Douyin", "url": "" }
   },
   "legal": {
     "operator": "",
